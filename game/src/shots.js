@@ -72,13 +72,14 @@ function stageGarden(garden) {
   growTo(garden, 16, 0, 0.5, 0.3);
   state.plots[16].pests = true;
   growTo(garden, 17, 4, 0.28, 0.6);
-  // Bed 4: fresh seeds and sprouts beside mature wheat.
-  growTo(garden, 18, 1, 0.02, 0.95);
-  growTo(garden, 19, 0, 0.2, 0.85);
-  growTo(garden, 20, 3, 0.38, 0.7);
-  growTo(garden, 21, 5, 0.58, 0.5);
+  // Bed 4: sprouts and young crops beside mature wheat — every plot planted,
+  // so the bottom bed reads as a working bed, not bare dirt.
+  growTo(garden, 18, 1, 0.3, 0.95);
+  growTo(garden, 19, 0, 0.44, 0.85);
+  growTo(garden, 20, 3, 0.58, 0.7);
+  growTo(garden, 21, 5, 0.66, 0.5);
   growTo(garden, 22, 5, 1, 0.42);
-  growTo(garden, 23, 2, 0.22, 0.9);
+  growTo(garden, 23, 2, 0.46, 0.9);
   for (let i = 0; i < state.plots.length; i += 1) {
     state.plots[i].fertility = 0.55 + (i % 5) * 0.09;
   }
@@ -92,7 +93,15 @@ function stageGarden(garden) {
   state.gardener.x = r.x + 65;
   state.gardener.y = r.y + 98 + 16;
   state.gardener.wateringT = 0.5;
+  state.plots[1].wetT = 1.2;
+  state.plots[0].popT = 0.3;
   state.particles.forEach((p, i) => { p.t = p.life * (0.15 + (i % 7) * 0.09); });
+  // Coins from a just-sold basket, frozen mid-arc up the well gutter to the counter.
+  const coinArc = [[862, 440], [850, 372], [848, 292], [850, 212], [866, 140], [902, 84], [936, 52]];
+  coinArc.forEach(([cx, cy], i) => {
+    state.particles.push({ x: cx, y: cy, vx: 0, vy: 0, life: 1.1, t: 0.35 + i * 0.06, kind: 'coin', size: 6 });
+  });
+  state.coinPopT = 0.5;
   state.animT = 12.4;
   clearMessage(garden, 'Summer day 4 — tomatoes ripe, rain tomorrow. Fill the order: 4 tomatoes for 84 coins.');
   state.report = null;
@@ -115,14 +124,36 @@ function stageTitle(garden) {
   growTo(garden, 1, 1, 0.5, 0.7);
   growTo(garden, 2, 4, 0.6, 0.75);
   growTo(garden, 3, 4, 0.3, 0.65);
+  growTo(garden, 4, 1, 1, 0.72);
+  growTo(garden, 5, 5, 0.45, 0.6);
   growTo(garden, 6, 0, 0.35, 0.6);
   growTo(garden, 7, 3, 0.2, 0.8);
+  growTo(garden, 8, 4, 0.8, 0.7);
+  growTo(garden, 9, 1, 0.62, 0.65);
+  growTo(garden, 10, 5, 0.3, 0.55);
+  growTo(garden, 11, 0, 0.15, 0.85);
   growTo(garden, 12, 5, 0.55, 0.5);
   growTo(garden, 13, 1, 0.15, 0.9);
+  growTo(garden, 14, 4, 1, 0.68);
+  growTo(garden, 15, 3, 0.48, 0.62);
+  growTo(garden, 16, 1, 0.75, 0.7);
+  growTo(garden, 17, 5, 0.22, 0.8);
   growTo(garden, 18, 0, 0.05, 0.95);
-  garden.selectPlot(7);
-  state.tool = 'seed';
+  growTo(garden, 19, 1, 0.4, 0.75);
+  growTo(garden, 20, 4, 0.55, 0.7);
+  growTo(garden, 21, 5, 0.85, 0.52);
+  growTo(garden, 22, 0, 0.28, 0.8);
+  growTo(garden, 23, 3, 0.12, 0.9);
+  garden.selectPlot(0);
+  state.tool = 'water';
   state.seedChoice = 3;
+  garden.waterAt(0);
+  state.plots[0].wetT = 1.2;
+  state.particles.forEach((p, i) => { p.t = p.life * (0.2 + (i % 6) * 0.1); });
+  // The demo gardener waters bed 1, visible at the panel's left edge.
+  state.gardener.x = 150;
+  state.gardener.y = 214;
+  state.gardener.wateringT = 0.5;
   state.animT = 7.2;
   state.message.t = 0;
   state.report = null;
@@ -161,14 +192,19 @@ function stageAutumn(garden) {
   growTo(garden, 8, 1, 0.35, 0.6);
   growTo(garden, 9, 0, 0.5, 0.35);
   state.plots[9].wilt = 0.5;
+  growTo(garden, 10, 2, 0.55, 0.5);
+  growTo(garden, 11, 1, 1, 0.62);
   growTo(garden, 12, 5, 1, 0.42);
   growTo(garden, 13, 2, 0.95, 0.6);
   growTo(garden, 14, 1, 0.75, 0.55);
+  growTo(garden, 15, 5, 0.8, 0.45);
+  growTo(garden, 16, 2, 0.42, 0.58);
+  growTo(garden, 17, 1, 0.88, 0.52);
   growTo(garden, 18, 5, 0.6, 0.5);
   growTo(garden, 19, 1, 0.18, 0.7);
   growTo(garden, 20, 2, 0.3, 0.65);
-  growTo(garden, 15, 5, 0.8, 0.45);
   growTo(garden, 21, 1, 0.5, 0.55);
+  growTo(garden, 22, 5, 1, 0.44);
   growTo(garden, 23, 5, 0.35, 0.5);
   for (let i = 0; i < state.plots.length; i += 1) {
     state.plots[i].fertility = 0.45 + (i % 4) * 0.1;
@@ -210,8 +246,21 @@ function stageYearEnd(garden) {
   growTo(garden, 0, 5, 0.9, 0.4);
   growTo(garden, 1, 1, 0.7, 0.45);
   growTo(garden, 2, 5, 1, 0.38);
+  growTo(garden, 3, 1, 0.55, 0.42);
+  growTo(garden, 4, 5, 0.75, 0.4);
+  growTo(garden, 5, 1, 0.3, 0.48);
   growTo(garden, 6, 1, 0.45, 0.4);
   growTo(garden, 7, 5, 0.6, 0.42);
+  growTo(garden, 8, 5, 1, 0.4);
+  growTo(garden, 9, 1, 0.8, 0.44);
+  growTo(garden, 10, 5, 0.5, 0.46);
+  growTo(garden, 11, 1, 0.25, 0.5);
+  growTo(garden, 12, 5, 0.85, 0.4);
+  growTo(garden, 13, 1, 0.6, 0.43);
+  growTo(garden, 14, 5, 0.35, 0.47);
+  growTo(garden, 15, 1, 1, 0.41);
+  growTo(garden, 16, 5, 0.65, 0.44);
+  growTo(garden, 17, 1, 0.4, 0.49);
   growTo(garden, 18, 0, 0.8, 0.7);
   growTo(garden, 19, 4, 0.65, 0.72);
   growTo(garden, 20, 0, 1, 0.75);

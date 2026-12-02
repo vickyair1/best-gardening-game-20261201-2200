@@ -16,6 +16,7 @@ export const EVENT_ORDER = 64;
 export const EVENT_UPGRADE = 128;
 export const EVENT_YEAR = 256;
 export const EVENT_COIN = 512;
+export const EVENT_RIPE = 1024;
 
 const PLOT_COUNT = GARDEN.beds * GARDEN.plotsPerBed;
 
@@ -36,7 +37,7 @@ export function plotRect(index) {
 export function createGarden(random) {
   const plots = [];
   for (let i = 0; i < PLOT_COUNT; i += 1) {
-    plots.push({ crop: -1, growth: 0, moisture: 0.5, fertility: 0.7, pests: false, wilt: 0, withered: false, ripeT: 0 });
+    plots.push({ crop: -1, growth: 0, moisture: 0.5, fertility: 0.7, pests: false, wilt: 0, withered: false, ripeT: 0, popT: 0, wetT: 0 });
   }
   const state = {
     year: 1, seasonIdx: 0, dayInSeason: 1, dayCount: 1, dayT: 0.06,
@@ -50,7 +51,8 @@ export function createGarden(random) {
     upgrades: { can: 0, sprinkler: 0, scarecrow: 0, glasshouse: 0 },
     order: null,
     selected: 7, tool: 'water', seedChoice: 0,
-    gardener: { x: 300, y: 240, wateringT: 0, harvestT: 0, facing: 1 },
+    gardener: { x: 300, y: 240, wateringT: 0, harvestT: 0, bounceT: 0, facing: 1 },
+    coinPopT: 0,
     particles: [], floaters: [],
     message: { text: '', t: 0 },
     report: null, yearReport: null,
@@ -64,7 +66,7 @@ export function createGarden(random) {
 
   function floater(index, text, color) {
     const r = plotRect(index);
-    state.floaters.push({ x: r.x + r.w / 2, y: r.y + 18, text, color, t: 1.5 });
+    state.floaters.push({ x: r.x + r.w / 2, y: r.y + 26, text, color, t: 1.5 });
     if (state.floaters.length > 14) state.floaters.shift();
   }
 
@@ -83,13 +85,32 @@ export function createGarden(random) {
 
   function drops(index) {
     const r = plotRect(index);
-    for (let i = 0; i < 26; i += 1) {
+    for (let i = 0; i < 34; i += 1) {
       state.particles.push({
         x: r.x + r.w / 2 - 36 + random() * 34, y: r.y + r.h - 60 + random() * 10,
         vx: 22 + random() * 36, vy: 55 + random() * 55,
         life: 0.55 + random() * 0.35, t: 0, kind: 'drop', size: 2.8 + random() * 2.6,
       });
     }
+    // Splash rings where the spray lands, so the watering reads on the soil itself.
+    for (let i = 0; i < 5; i += 1) {
+      state.particles.push({
+        x: r.x + r.w / 2 - 20 + random() * 60, y: r.y + r.h - 18 + random() * 10,
+        vx: 0, vy: 0, life: 0.5 + random() * 0.3, t: random() * 0.2, kind: 'splash', size: 5 + random() * 5,
+      });
+    }
+  }
+
+  /** Coins that arc from the sell button to the coin counter: money you can watch land. */
+  function coinFly(count) {
+    for (let i = 0; i < count; i += 1) {
+      state.particles.push({
+        x: 960 + (random() - 0.5) * 40, y: 470 + (random() - 0.5) * 20,
+        vx: -90 - random() * 60, vy: -140 - random() * 80,
+        life: 1.15 + random() * 0.3, t: -i * 0.05, kind: 'coin', size: 5 + random() * 2.5,
+      });
+    }
+    state.coinPopT = 0.9;
   }
 
   function bedOf(index) {
@@ -139,6 +160,7 @@ export function createGarden(random) {
       return EVENT_ERROR;
     }
     state.coins -= crop.seedCost;
+    state.coinPopT = 0.5;
     state.seeds[state.seedChoice] += 1;
     say(`Bought 1 ${crop.name} seed. Pouch: ${state.seeds[state.seedChoice]}.`);
     return EVENT_COIN;
@@ -166,6 +188,8 @@ export function createGarden(random) {
     plot.growth = 0.01;
     plot.wilt = 0;
     plot.ripeT = 0;
+    plot.popT = 0.35;
+    state.gardener.bounceT = 0.3;
     burst(index, 'puff', 6);
     say(`${crop.name} planted. ${crop.blurb}`);
     return EVENT_PLANT;
@@ -179,8 +203,10 @@ export function createGarden(random) {
     }
     state.can -= 1;
     plot.moisture = 1;
+    plot.wetT = 1.6;
     plot.wilt = Math.max(0, plot.wilt - 0.6);
     state.gardener.wateringT = 0.65;
+    state.gardener.bounceT = 0.25;
     drops(index);
     say(plot.crop === -1 ? 'Soil watered, ready for seeds.' : `Watered. ${CROPS[plot.crop].name} drinks deep.`);
     return EVENT_WATER;
@@ -208,7 +234,8 @@ export function createGarden(random) {
     plot.pests = false;
     plot.ripeT = 0;
     state.gardener.harvestT = 0.5;
-    burst(index, 'spark', 10);
+    state.gardener.bounceT = 0.4;
+    burst(index, 'spark', bumper ? 18 : 12);
     floater(index, bumper ? `+2 ${crop.name}!` : `+1 ${crop.name}`, '#2c7430');
     say(bumper ? `Bumper harvest! Rich soil gave 2 ${crop.name}.` : `${crop.name} picked. Sell with S when the basket is full.`);
     return EVENT_HARVEST;
@@ -289,6 +316,17 @@ export function createGarden(random) {
     state.coins += total;
     state.score += total;
     state.totalEarned += total;
+    coinFly(Math.min(14, 4 + sold));
+    if (events & EVENT_ORDER) {
+      // A filled order celebrates at the order panel, not just in the toast.
+      for (let i = 0; i < 16; i += 1) {
+        state.particles.push({
+          x: 1060 + (random() - 0.5) * 220, y: 530 + (random() - 0.5) * 30,
+          vx: (random() - 0.5) * 90, vy: -40 - random() * 70,
+          life: 0.8 + random() * 0.5, t: 0, kind: 'spark', size: 3 + random() * 3,
+        });
+      }
+    }
     if (!(events & EVENT_ORDER)) say(`Sold ${sold} crops for ${total} coins.`);
     return events | EVENT_SELL;
   }
@@ -500,6 +538,7 @@ export function createGarden(random) {
     state.seedChoice = 1;
     state.particles.length = 0;
     state.floaters.length = 0;
+    state.coinPopT = 0;
     state.report = null;
     state.yearReport = null;
     for (const plot of state.plots) {
@@ -511,6 +550,8 @@ export function createGarden(random) {
       plot.wilt = 0;
       plot.withered = false;
       plot.ripeT = 0;
+      plot.popT = 0;
+      plot.wetT = 0;
     }
     say('Spring, day 1. Plant carrots for the market order, water them, and watch the calendar.');
   }
@@ -554,8 +595,12 @@ export function createGarden(random) {
       plot.growth = Math.min(1, plot.growth + rate * frac);
       const after = stageOf(plot.growth);
       if (after > before) {
-        burst(i, after === 4 ? 'spark' : 'puff', after === 4 ? 9 : 4);
-        if (after === 4) floater(i, `${crop.name} ripe!`, '#b8860b');
+        plot.popT = 0.45;
+        burst(i, after === 4 ? 'spark' : 'puff', after === 4 ? 12 : 5);
+        if (after === 4) {
+          floater(i, `${crop.name} ripe!`, '#b8860b');
+          events |= EVENT_RIPE;
+        }
       }
     }
 
@@ -572,6 +617,12 @@ export function createGarden(random) {
     }
     if (state.gardener.wateringT > 0) state.gardener.wateringT -= dt;
     if (state.gardener.harvestT > 0) state.gardener.harvestT -= dt;
+    if (state.gardener.bounceT > 0) state.gardener.bounceT -= dt;
+    if (state.coinPopT > 0) state.coinPopT -= dt;
+    for (const plot of state.plots) {
+      if (plot.popT > 0) plot.popT -= dt;
+      if (plot.wetT > 0) plot.wetT -= dt;
+    }
 
     // The gardener strolls to the selected plot and stands at its near edge.
     const r = plotRect(state.selected);
@@ -590,13 +641,28 @@ export function createGarden(random) {
     for (let i = state.particles.length - 1; i >= 0; i -= 1) {
       const p = state.particles[i];
       p.t += dt;
+      if (p.t < 0) continue; // staggered coins wait their turn off-screen
       if (p.t >= p.life) {
         state.particles.splice(i, 1);
         continue;
       }
+      if (p.kind === 'coin') {
+        // Coins arc up the well gutter between beds and panels, then home to the
+        // coin counter — never across the inventory text.
+        const target = p.y > 130 ? { x: 850, y: p.y - 60 } : { x: 948, y: 33 };
+        const dx = target.x - p.x;
+        const dy = target.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const pull = p.t > 0.25 ? 1100 : 120;
+        p.vx += (dx / d) * pull * dt;
+        p.vy += (dy / d) * pull * dt;
+      } else if (p.kind === 'splash') {
+        p.size += 26 * dt;
+      } else {
+        p.vy += (p.kind === 'drop' ? 320 : -18) * dt;
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += (p.kind === 'drop' ? 320 : -18) * dt;
     }
     for (let i = state.floaters.length - 1; i >= 0; i -= 1) {
       const f = state.floaters[i];

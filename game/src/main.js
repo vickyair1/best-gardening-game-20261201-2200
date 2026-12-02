@@ -10,7 +10,7 @@ import { BEST_KEY, STEP } from './config.js';
 import { createRandom } from './random.js';
 import {
   createGarden, EVENT_DAY, EVENT_ERROR, EVENT_HARVEST, EVENT_ORDER, EVENT_PLANT,
-  EVENT_SELL, EVENT_UPGRADE, EVENT_WATER, EVENT_YEAR, EVENT_COIN,
+  EVENT_RIPE, EVENT_SELL, EVENT_UPGRADE, EVENT_WATER, EVENT_YEAR, EVENT_COIN,
 } from './world.js';
 import {
   ACTION_BUY_SEED, ACTION_CONFIRM, ACTION_END_DAY, ACTION_HELP, ACTION_MUTE,
@@ -97,6 +97,7 @@ function runGame() {
     else if (events & EVENT_COIN) audio.sell();
     else if (events & EVENT_ERROR) audio.error();
     if (events & EVENT_DAY) audio.dawn();
+    if (events & EVENT_RIPE) audio.ripe();
     announce(garden.state.message.text);
   }
 

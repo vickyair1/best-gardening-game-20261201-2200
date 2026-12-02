@@ -87,6 +87,12 @@ export function createAudio() {
       noise(0.5, 0.22, 1600);
       tone(520, 0.3, 'sine', 0.05, 340, 0.05);
     },
+    ripe() {
+      if (!ensure()) return;
+      // A soft two-note chime: something just turned ripe somewhere in the beds.
+      tone(1175, 0.18, 'sine', 0.09);
+      tone(1568, 0.26, 'sine', 0.08, null, 0.09);
+    },
     harvest() {
       if (!ensure()) return;
       tone(659, 0.16, 'triangle', 0.22);
